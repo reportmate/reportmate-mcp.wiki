@@ -83,6 +83,9 @@ object.
 |---|---|---|
 | `serial_number` | string | Serial number. Serial is ReportMate's primary device identifier. |
 
+The device object also carries `inventoryState` — the device's state in an
+asset inventory system, or `null` when none is recorded.
+
 This is the largest single-device payload the server can produce. When you know
 which module you want, use `get_device_module` instead. Two things are trimmed
 upstream before you see them: the installs run log (fetched separately by the
@@ -176,7 +179,10 @@ thing to exhaust an agent's context or hit the 30-second client timeout.
 Each entry carries a common identity block — `deviceId`, `deviceName`,
 `serialNumber`, `assetTag`, `lastSeen`, `collectedAt`, plus inventory scoping
 fields such as `usage`, `catalog`, `location`, `department` — and then the fields
-particular to that module.
+particular to that module. Where an asset inventory system has recorded a state
+for the device, the entry also carries `inventoryState`; a device whose state is
+`storage` is expected to be silent, so tell the agent not to read its old
+`lastSeen` as a missing device.
 
 `installs` is the exception to the one-row-per-device rule: it flattens to one
 row per managed install item.
@@ -214,6 +220,10 @@ offline after a day. `installStats` splits errors and warnings by platform and
 counts both *items* and *devices*, which are different numbers — one device with
 five failing packages is one device and five items.
 
+Devices an asset inventory reports as in storage stay in `devices`, each with
+its `inventoryState`, but are left out of `totalDevices` and `installStats` and
+counted in `storageDevices`.
+
 ```json
 {
   "devices": [
@@ -229,6 +239,7 @@ five failing packages is one device and five items.
     }
   ],
   "totalDevices": 412,
+  "storageDevices": 7,
   "installStats": {
     "totalErrorItems": 37,
     "totalWarningItems": 118,
