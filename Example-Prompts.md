@@ -15,8 +15,8 @@ Serial numbers below are placeholders — substitute your own.
 
 > Anything gone wrong in the last hour?
 
-`recent_events` with a small limit. Errors, warnings, and check-ins come back
-newest first, so ask for 25 or 50 rather than the whole log.
+`recent_events` with a small limit. Events come back newest first, with no time
+filter, so ask for 25 or 50 rather than the whole log.
 
 > Is ReportMate itself healthy, or is the API having trouble?
 

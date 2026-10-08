@@ -1,6 +1,6 @@
 # Development
 
-The repo is small: three source modules, one test file, two workflows. It uses
+The repo is small: five source files, one test file, two workflows. It uses
 [uv](https://docs.astral.sh/uv/) for dependency management, ruff for lint, and
 pytest for tests. Python 3.10 or newer.
 
@@ -22,9 +22,10 @@ uv run pytest -q
 ```
 
 The tests never touch the network. They monkeypatch the environment to exercise
-`Config.from_env()`, assert the exact set of eight registered tool names, and
-substitute a fake client to check that `module_report` normalizes its argument
-into the right path. `pytest.ini` sets `asyncio_mode = auto`, so async test
+`Config.from_env()`, assert the exact set of eight registered tool names and the ten
+entries in `MODULES`, substitute a fake client to check that `module_report`
+normalizes its argument into the right path, and check that `__version__` is a
+zero-padded calendar stamp. `pytest.ini` sets `asyncio_mode = auto`, so async test
 functions need no decorator.
 
 ## Run it locally
@@ -49,7 +50,7 @@ point a client at it as described in [[Client Setup]].
 | `src/reportmate_mcp/config.py` | `Config` dataclass, env resolution, auth header |
 | `src/reportmate_mcp/client.py` | `ReportMateClient`, an httpx `AsyncClient` wrapper |
 | `src/reportmate_mcp/server.py` | The `FastMCP` instance, `MODULES`, all eight tools |
-| `tests/test_mcp.py` | Config, tool-registration, and path-shaping tests |
+| `tests/test_mcp.py` | Config, tool-registration, module-list, path-shaping and version tests |
 
 ## Adding a tool
 

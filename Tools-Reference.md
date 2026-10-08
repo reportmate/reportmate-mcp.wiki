@@ -23,7 +23,7 @@ carry many more fields, and fleet-wide tools return one entry per device.
 | `api_health` | none | `GET /api/v1/health/ready` | Readiness object |
 
 Note what is absent: no archive, no delete, no ingest. `ReportMateClient` has no
-method other than `get`, so no write endpoint is reachable even by accident.
+request method other than `get`, so no write endpoint is reachable even by accident.
 
 ## search_devices
 
@@ -48,8 +48,9 @@ forgiving for exploration and unsuitable for precision. There is no field-scoped
 or comparison syntax.
 
 The endpoint returns an object with a `devices` array; the tool unwraps it and
-returns the array, so pagination metadata (`total`, `hasMore`) is discarded.
-Archived devices are excluded by default upstream.
+returns the array, so the response's `total`, `page` and `hasMore` fields are
+discarded. Archived devices are excluded by default upstream, and the list
+entries carry no `archived` field.
 
 ```json
 [
@@ -63,7 +64,6 @@ Archived devices are excluded by default upstream.
     "osVersion": "24H2",
     "status": "online",
     "lastSeen": "2026-09-03T14:22:10+00:00",
-    "archived": false,
     "assetTag": "A-1042",
     "location": "Building A",
     "modules": {
@@ -107,9 +107,9 @@ An unknown serial returns 404, which surfaces as a failed tool call.
     "archived": false,
     "modules": {
       "system": { "operatingSystem": { "name": "Windows 11 Enterprise", "version": "24H2" } },
-      "hardware": { "manufacturer": "Acme", "model": "Widget 5000", "memory": "32 GB" },
-      "installs": { "cimian": { "status": "ok", "items": [] } },
-      "security": { "encryptionEnabled": true, "firewallEnabled": true },
+      "hardware": { "manufacturer": "Contoso", "model": "Widget 5000" },
+      "installs": { "cimian": { "items": [] } },
+      "security": { "firewall": { "isEnabled": true } },
       "inventory": { "assetTag": "A-1042", "location": "Building A" }
     }
   }
@@ -135,7 +135,9 @@ identity   hardware  peripherals   security  network
 
 Nothing validates the name locally, but the API does: an unrecognized module
 returns **400**, not 404. A valid module with no data for that device returns
-200 with `data` set to `null`. Nested paths such as `installs/full` work against
+200 with `data` set to `null`. The document is the module as the device agent
+reported it, nested by section, not the flattened projection that
+`module_report` returns. Nested paths such as `installs/full` work against
 `module_report` but not here — this route takes a single module segment.
 
 Displays and printers are collected as part of `peripherals`; profile data is
@@ -146,14 +148,11 @@ part of `management` and `security`.
   "success": true,
   "module": "security",
   "data": {
-    "encryptionEnabled": true,
-    "firewallEnabled": true,
-    "antivirusName": "Microsoft Defender",
-    "antivirusEnabled": true,
-    "antivirusUpToDate": true,
-    "certificateCount": 47,
-    "expiredCertCount": 2,
-    "pendingReboot": false
+    "antivirus": { "name": "Microsoft Defender", "isEnabled": true, "isUpToDate": true },
+    "firewall": { "isEnabled": true },
+    "encryption": { "bitLocker": { "isEnabled": true } },
+    "certificateSummary": { "totalCount": 47, "expiredCount": 2 },
+    "pendingReboot": { "required": false }
   }
 }
 ```
@@ -184,8 +183,9 @@ for the device, the entry also carries `inventoryState`; a device whose state is
 `storage` is expected to be silent, so tell the agent not to read its old
 `lastSeen` as a missing device.
 
-`installs` is the exception to the one-row-per-device rule: it flattens to one
-row per managed install item.
+`installs` and `applications` are the exceptions to the one-row-per-device rule:
+`installs` flattens to one row per managed install item, and `applications` to
+one row per installed application.
 
 ```json
 [
@@ -319,7 +319,8 @@ questions.
 
 ## recent_events
 
-The most recent fleet events — errors, warnings, successes, check-ins.
+The most recent fleet events. Event kinds are `success`, `warning`, `error`,
+`info` and `system`.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|

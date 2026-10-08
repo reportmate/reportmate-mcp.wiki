@@ -1,7 +1,7 @@
 # Architecture
 
 How the server is put together and why it is shaped the way it is. The whole
-implementation is under 200 lines across three modules.
+implementation is about 200 lines across five files.
 
 ## Modules
 
@@ -10,6 +10,7 @@ implementation is under 200 lines across three modules.
 | `config.py` | `Config`, a frozen dataclass. `from_env()` validates and resolves `REPORTMATE_API_URL` plus one credential; `auth_header()` picks the header. |
 | `client.py` | `ReportMateClient`, a wrapper around an `httpx.AsyncClient` with the base URL, auth header, `Accept`, and `User-Agent` baked in. One method: `get(path, params)`, which raises on non-2xx and returns parsed JSON. |
 | `server.py` | The `FastMCP("reportmate")` instance, the `MODULES` tuple, and the eight `@mcp.tool` functions. |
+| `__init__.py` | `__version__`, the calendar version literal. |
 | `__main__.py` | `main()` — calls `mcp.run()`. Registered as the `reportmate-mcp` console script. |
 
 ## Request flow
@@ -58,9 +59,11 @@ identity   hardware  peripherals   security  network
 ```
 
 It is documentation for the agent, not a validator — no tool checks its argument
-against it. `module_report` and `get_device_module` will pass anything through,
-which is how nested variants such as `installs/full` reach the API. An
-unrecognized module produces an upstream HTTP error, not a local one.
+against it. `module_report` and `get_device_module` pass anything through, which
+is how nested variants such as `installs/full` reach the API through
+`module_report`. `get_device_module` takes only a single module segment
+upstream. An unrecognized module produces an upstream HTTP error, not a local
+one.
 
 ## Design decisions
 

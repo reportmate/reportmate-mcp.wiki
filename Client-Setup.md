@@ -19,7 +19,7 @@ environment are the credentials every tool call uses.
 Edit `claude_desktop_config.json` (macOS:
 `~/Library/Application Support/Claude/`; Windows: `%APPDATA%\Claude\`) and add
 an entry under `mcpServers`. This assumes the `reportmate-mcp` console script is
-on your `PATH` — see [[Getting Started]] for installing it from a clone.
+on your `PATH` — see [[Getting Started]] for installing it with `uv tool install`.
 
 ```json
 {

@@ -20,6 +20,14 @@ cd reportmate-mcp
 uv sync
 ```
 
+`uv sync` leaves the `reportmate-mcp` command inside the clone's virtual
+environment, reachable through `uv run`. To put it on your `PATH`, which the
+client examples assume, install it as a uv tool instead:
+
+```
+uv tool install git+https://github.com/reportmate/reportmate-mcp
+```
+
 Or pull the published image:
 
 ```
@@ -49,7 +57,7 @@ Press Ctrl-C and move on.
 ## 5. Register it with a client
 
 Follow [[Client Setup]] for Claude Desktop, Claude Code, or a generic client.
-The short version for Claude Code:
+The short version for Claude Code, with `reportmate-mcp` on your `PATH`:
 
 ```
 claude mcp add reportmate \
