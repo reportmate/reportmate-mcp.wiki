@@ -1,15 +1,17 @@
 # reportmate-mcp
 
 `reportmate-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io)
-server that exposes a ReportMate device fleet to AI agents. It registers eight
+server that exposes a ReportMate device fleet to AI agents. It registers 37
 read-only tools over the ReportMate REST API, so an agent can answer questions
 like "which devices have not checked in this week?" or "what does the security
 module say about `WS-0001`?" without being handed raw database access.
 
-It is a thin layer. Every tool is a single authenticated `GET` against a
-`/api/v1/*` endpoint on a ReportMate API instance you already run; the server
-holds no state and no database connection of its own. Mutating endpoints
-(archive, delete) are deliberately not registered.
+It is a thin layer over the `/api/v1/*` endpoints of a ReportMate API instance
+you already run; the server holds no state and no database connection of its
+own. Mutating tools are off by default. Setting `REPORTMATE_MCP_ADMIN=1` adds 16
+lifecycle and maintenance tools, which need an admin-scoped credential; those
+that delete data or write inventory states ask the operator for approval through
+the client.
 
 ## Where it sits
 
@@ -27,7 +29,7 @@ MCP client  ->  reportmate-mcp  ->  reportmate-api  ->  Postgres
 
 ## Contents
 
-- [[Getting Started]] — install, set two environment variables, run it.
+- [[Getting Started]] — install, set the URL and a credential, run it.
 - [[Tools Reference]] — every tool, its parameters, its return shape, and the
   upstream endpoint it calls.
 - [[Configuration]] — the environment variables the server reads.

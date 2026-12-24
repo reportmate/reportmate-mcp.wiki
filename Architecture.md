@@ -1,15 +1,16 @@
 # Architecture
 
 How the server is put together and why it is shaped the way it is. The whole
-implementation is about 200 lines across five files.
+implementation is about 1,300 lines across six files.
 
 ## Modules
 
 | Module | Responsibility |
 |---|---|
 | `config.py` | `Config`, a frozen dataclass. `from_env()` validates and resolves `REPORTMATE_API_URL` plus one credential; `auth_header()` picks the header. |
-| `client.py` | `ReportMateClient`, a wrapper around an `httpx.AsyncClient` with the base URL, auth header, `Accept`, and `User-Agent` baked in. One method: `get(path, params)`, which raises on non-2xx and returns parsed JSON. |
-| `server.py` | The `FastMCP("reportmate")` instance, the `MODULES` tuple, and the eight `@mcp.tool` functions. |
+| `client.py` | `ReportMateClient`, a wrapper around an `httpx.AsyncClient` with the base URL, auth header, `Accept`, and `User-Agent` baked in. `request(method, path, params, json)`, plus `get`, `get_text` and `aclose`. A non-2xx response raises with the API's message. |
+| `server.py` | The `FastMCP("reportmate")` instance, the `MODULES` tuple, the `Scope` model, and the 37 read tools. |
+| `admin.py` | The 16 admin tools and the operator-approval prompt, registered only when `REPORTMATE_MCP_ADMIN` is set. |
 | `__init__.py` | `__version__`, the calendar version literal. |
 | `__main__.py` | `main()` — calls `mcp.run()`. Registered as the `reportmate-mcp` console script. |
 
@@ -19,13 +20,21 @@ A tool call travels one hop and comes back:
 
 ```
 agent -> MCP client -> stdio -> FastMCP dispatch -> tool function
-      -> ReportMateClient.get() -> HTTPS GET /api/v1/... -> ReportMate API
+      -> ReportMateClient.request() -> HTTPS /api/v1/... -> ReportMate API
 ```
 
-The tool functions do almost nothing beyond building a path. The single
-exception is `search_devices`, which filters and truncates in Python after
-fetching the whole device list — see [[Tools Reference]] for what that means in
-practice.
+Most tool functions only build a request. The shared helpers and the exceptions
+are:
+
+- `query()` drops unset values and comma-joins lists; `exact()` JSON-encodes
+  names that may contain a comma.
+- `segment()` URL-encodes each path argument as exactly one segment, so an
+  argument cannot address a different endpoint.
+- `search_devices` filters in Python when given a query.
+- `report_filter_values` and the application tools reject scope fields the
+  endpoint would ignore.
+- Admin tools that delete data or write inventory states ask the operator for
+  approval first.
 
 ## Lazy client construction
 
@@ -58,29 +67,24 @@ inventory  installs  applications  system  management
 identity   hardware  peripherals   security  network
 ```
 
-It is documentation for the agent, not a validator — no tool checks its argument
-against it. `module_report` and `get_device_module` pass anything through, which
-is how nested variants such as `installs/full` reach the API through
-`module_report`. `get_device_module` takes only a single module segment
-upstream. An unrecognized module produces an upstream HTTP error, not a local
-one.
+`get_device_module` and `module_report` type `module` as a `Literal` of the same
+ten names, so the tool schema restricts it and other values are rejected
+locally.
 
 ## Design decisions
 
-**Read-only.** Only `GET` is reachable; `ReportMateClient` has no post, put, or
-delete method. Archive and delete endpoints exist on the API and are
-deliberately not registered. Adding them would mean adding both a client method
-and an explicit opt-in.
+**Read-only by default.** Write tools live in `admin.py` and exist only when
+`REPORTMATE_MCP_ADMIN` is set. Approval comes from the client through MCP
+elicitation, not from a tool argument, because the model fills in arguments and
+may be acting on text a device reported.
 
-**Intent-shaped, not endpoint-shaped.** Eight tools cover a much larger API
-surface. An agent reasons better about a small, well-named toolset than about a
-faithful mirror of every route, and each extra tool competes for attention in
-the model's context.
+**Question-shaped, not endpoint-shaped.** Tools are shaped around questions
+rather than one per endpoint. `tests/test_parity.py` requires every API
+operation and query parameter to be reached by a tool or excluded with a reason.
 
-**Thin.** No caching, no retries, no response reshaping, no pagination handling.
-Whatever the API returns is what the agent sees. This keeps the server honest
-about being a transport for the API rather than a second implementation of it —
-but it does mean fleet-wide tools can return large payloads.
+**Thin.** No caching and no retries. Responses are passed through, apart from
+`search_devices` unwrapping the device array. Reports are paged by their
+`limit` and `offset` arguments.
 
 **Single-tenant per process.** Credentials come from the process environment, so
 one running server is one fleet with one identity. Multiple fleets means

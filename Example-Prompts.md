@@ -15,8 +15,8 @@ Serial numbers below are placeholders — substitute your own.
 
 > Anything gone wrong in the last hour?
 
-`recent_events` with a small limit. Events come back newest first, with no time
-filter, so ask for 25 or 50 rather than the whole log.
+`recent_events`. Events come back newest first; use `start_date` and `type` to
+narrow.
 
 > Is ReportMate itself healthy, or is the API having trouble?
 
@@ -72,8 +72,8 @@ payload; prefer the module form when you know what you are after.
 ## Fleet-wide by module
 
 Each of these is `module_report` with a different module name. Every one returns
-data for every device, so they are the heaviest tools in the set — ask a narrow
-question so the agent summarizes rather than dumps.
+every device unless `limit` is set, so they are among the heaviest calls — ask a
+narrow question so the agent summarizes rather than dumps.
 
 | Question | Module |
 |---|---|
@@ -104,9 +104,9 @@ busiest software you own. [[Tools Reference]] has the full distinction.
 
 > Is Acme Widget Pro installed anywhere, and is anyone launching it?
 
-Two calls: `module_report("applications")` for presence,
-`application_usage` for whether it is being run. The agent has to correlate
-them; there is no single tool for this.
+`application_usage` with `application_names` answers both: it returns
+`installedDeviceCount` beside usage. `installed_applications` and
+`application_distribution` answer presence alone.
 
 ## Multi-step questions
 
@@ -125,14 +125,12 @@ baseline.
 
 ## What it cannot do
 
-- **Nothing is mutable.** No archiving, deleting, remediating, or triggering a
-  check-in. The server registers only read tools and its HTTP client has no
-  write methods.
-- **No server-side search.** `search_devices` fetches the whole list and filters
-  locally, so it cannot express structured queries such as "last seen before a
-  date". Ask the agent to reason over the returned data instead.
-- **No history or diffs.** The tools return current state. "What changed on
-  WS-0001 last week?" can only be answered as far as the events feed and the
-  device's own records carry that history.
+- **Read-only by default.** Archiving, deleting and maintenance tools exist only
+  behind `REPORTMATE_MCP_ADMIN`. No tool triggers a check-in.
+- **Limited server-side search.** `search_devices` with a query filters locally,
+  so it cannot express structured queries such as "last seen before a date". Ask
+  the agent to reason over the returned data instead.
+- **Limited history.** History is limited to events and application usage; there
+  are no module diffs.
 - **One fleet.** Credentials are per-process, so a single server instance sees
   exactly one ReportMate deployment.

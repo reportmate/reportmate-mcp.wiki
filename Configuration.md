@@ -1,7 +1,7 @@
 # Configuration
 
-All configuration is environment variables, read once in
-`src/reportmate_mcp/config.py` when the first tool call constructs the API
+All configuration is environment variables. The URL and credential are read once
+in `src/reportmate_mcp/config.py` when the first tool call constructs the API
 client. There is no config file and no command-line flags.
 
 ## Variables
@@ -9,22 +9,25 @@ client. There is no config file and no command-line flags.
 | Variable | Required | Default | What it does |
 |---|---|---|---|
 | `REPORTMATE_API_URL` | yes | none | Base URL of your ReportMate API. A trailing slash is stripped. |
-| `REPORTMATE_API_KEY` | one of the two | none | Scoped API key. Sent as the `X-API-Key` header. |
-| `REPORTMATE_PASSPHRASE` | one of the two | none | Shared client passphrase. Sent as the `X-Client-Passphrase` header. |
+| `REPORTMATE_API_KEY` | one of the three | none | Scoped API key. Sent as the `X-API-Key` header. |
+| `REPORTMATE_TOKEN` | one of the three | none | OIDC bearer token. Sent as `Authorization: Bearer`. |
+| `REPORTMATE_PASSPHRASE` | one of the three | none | Shared client passphrase. Sent as the `X-Client-Passphrase` header. |
+| `REPORTMATE_MCP_ADMIN` | no | unset | `1`, `true` or `yes` registers the admin tools. Read at startup. |
 
-`REPORTMATE_API_URL` must be set or startup of the client raises
-`REPORTMATE_API_URL not set`. At least one of `REPORTMATE_API_KEY` or
-`REPORTMATE_PASSPHRASE` must be set or it raises `no credential`.
+`REPORTMATE_API_URL` must be set or client construction raises
+`REPORTMATE_API_URL not set`. At least one of the three credentials must be set
+or it raises `no credential`.
 
 ## Credential precedence
 
-If both are set, the API key wins — `Config.auth_header()` returns
-`X-API-Key` and the passphrase is never sent. The passphrase is a fallback for
-deployments that have not issued keys yet.
+The API key wins over the token, and the token over the passphrase.
+`Config.auth_header()` sends only that one header.
 
-Prefer a key: it is revocable and scope-limited, and this server only ever
-issues `GET` requests, so a read-scoped key is sufficient. A passphrase is
-shared fleet-wide and cannot be scoped down.
+Prefer a key: it is revocable and scope-limited. A read-scoped key covers every
+default tool except `application_usage_for_day`, which needs `usage_aggregate`;
+the admin tools need admin scope. A token gets the scopes the API maps from its
+roles, and the API must have OIDC sign-in enabled. The passphrase is shared
+fleet-wide and has a fixed scope set that excludes admin.
 
 ## Setting them
 

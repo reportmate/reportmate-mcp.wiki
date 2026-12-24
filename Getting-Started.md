@@ -6,9 +6,10 @@ does not talk to a database directly.
 
 ## 1. Get a credential
 
-Either a scoped API key (preferred) or the shared client passphrase your API is
-configured with. The server only issues `GET` requests, so a read-scoped key is
-enough. See [[Configuration]] for how the two are used.
+A scoped API key (preferred), an OIDC bearer token, or the shared client
+passphrase your API is configured with. A read-scoped key is enough for every
+default tool except `application_usage_for_day`. See [[Configuration]] for how
+the three are used.
 
 ## 2. Install
 

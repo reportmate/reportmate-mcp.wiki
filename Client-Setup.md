@@ -35,7 +35,7 @@ on your `PATH` — see [[Getting Started]] for installing it with `uv tool insta
 }
 ```
 
-Restart Claude Desktop. The eight tools appear under the server name
+Restart Claude Desktop. The tools appear under the server name
 `reportmate`.
 
 To run it from a working copy instead of an installed package, point the command
@@ -107,14 +107,14 @@ not be used.
 ## Generic MCP client
 
 Any client that can launch a stdio server needs three things: the command, an
-empty argument list, and the two environment variables.
+empty argument list, and two environment variables: the URL and one credential.
 
 | Field | Value |
 |---|---|
 | Transport | stdio |
 | Command | `reportmate-mcp` |
 | Arguments | none |
-| Environment | `REPORTMATE_API_URL`, and `REPORTMATE_API_KEY` or `REPORTMATE_PASSPHRASE` |
+| Environment | `REPORTMATE_API_URL`, and `REPORTMATE_API_KEY`, `REPORTMATE_TOKEN` or `REPORTMATE_PASSPHRASE` |
 
 ## Verify
 
